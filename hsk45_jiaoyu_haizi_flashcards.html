@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教育孩子 · HSK4-5 Flashcards</title>
+<style>
+  :root{
+    --paper: #f3f6f8;
+    --grid-line: #cfdce4;
+    --ink: #1f2d33;
+    --ink-soft: #5f7480;
+    --seal-blue: #2a5f7a;
+    --seal-blue-soft: #4f87a3;
+    --accent: #1f6f8b;
+    --card-back-paper: #e9f1f4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:32px 20px 60px;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    font-family: "Noto Serif TC", "Songti TC", serif;
+    color: var(--ink);
+    min-height:100vh;
+  }
+  .header{
+    max-width:1000px;
+    margin:0 auto 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  h1{
+    font-weight:600;
+    font-size:1.4rem;
+    letter-spacing:0.15em;
+    margin:0;
+    color: var(--seal-blue);
+  }
+  .sub{
+    color:var(--ink-soft);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size:0.8rem;
+    letter-spacing:0.02em;
+    margin-top:4px;
+  }
+  .controls{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  #shuffleBtn{
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.8rem;
+    letter-spacing:0.05em;
+    background: var(--seal-blue);
+    color:#fff;
+    border:none;
+    padding:10px 18px;
+    border-radius:3px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    transition: background 0.2s, transform 0.15s;
+  }
+  #shuffleBtn:hover{ background: var(--accent); }
+  #shuffleBtn:active{ transform: scale(0.96); }
+  #shuffleBtn svg{ width:15px; height:15px; }
+  .counter{
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.75rem;
+    color:var(--ink-soft);
+  }
+  .deck{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap:26px;
+    max-width:1000px;
+    margin:0 auto;
+  }
+  .card-slot{
+    perspective: 1400px;
+    height:360px;
+    animation: fadeIn 0.35s ease both;
+  }
+  @keyframes fadeIn{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  .card{
+    position:relative;
+    width:100%;
+    height:100%;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(.4,.2,.2,1);
+    cursor:pointer;
+  }
+  .card-slot.flipped .card{
+    transform: rotateY(180deg);
+  }
+  .face{
+    position:absolute;
+    inset:0;
+    backface-visibility:hidden;
+    border-radius:2px;
+    border:1px solid var(--grid-line);
+    box-shadow: 0 2px 10px rgba(31,45,51,0.08);
+    padding:22px 20px;
+    display:flex;
+    flex-direction:column;
+  }
+  .front{
+    background:var(--paper);
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+  }
+  .front .seal{
+    position:absolute;
+    top:14px; right:14px;
+    width:34px; height:34px;
+    border:2px solid var(--seal-blue-soft);
+    border-radius:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--seal-blue);
+    font-size:0.7rem;
+    opacity:0.75;
+    transform:rotate(2deg);
+  }
+  .front .idx{
+    position:absolute;
+    top:16px; left:16px;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.65rem;
+    color:var(--ink-soft);
+    opacity:0.6;
+    letter-spacing:0.05em;
+  }
+  .hanzi{
+    font-size:3.2rem;
+    font-weight:600;
+    line-height:1.1;
+    letter-spacing:0.05em;
+  }
+  .hanzi .trad{
+    font-size:1.05rem;
+    color:var(--ink-soft);
+    font-weight:400;
+    margin-left:10px;
+    font-family: "Noto Serif TC", serif;
+  }
+  .pinyin{
+    margin-top:10px;
+    color:var(--accent);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size:1.05rem;
+    letter-spacing:0.03em;
+  }
+  .tap-hint{
+    position:absolute;
+    bottom:12px; left:0; right:0;
+    text-align:center;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.68rem;
+    color:var(--ink-soft);
+    letter-spacing:0.08em;
+    opacity:0.6;
+  }
+  .back{
+    background:var(--card-back-paper);
+    transform: rotateY(180deg);
+    overflow-y:auto;
+    text-align:left;
+  }
+  .back::-webkit-scrollbar{width:5px;}
+  .back::-webkit-scrollbar-thumb{background:var(--grid-line);border-radius:3px;}
+  .back .word-tag{
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.7rem;
+    color:var(--seal-blue);
+    letter-spacing:0.1em;
+    border-bottom:1px dashed var(--grid-line);
+    padding-bottom:6px;
+    margin-bottom:10px;
+  }
+  .section-label{
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    font-size:0.62rem;
+    letter-spacing:0.12em;
+    color:var(--accent);
+    text-transform:uppercase;
+    margin:10px 0 3px;
+  }
+  .meaning{
+    font-size:1rem;
+    font-weight:600;
+  }
+  .collo-item{
+    font-size:0.9rem;
+    margin-bottom:2px;
+  }
+  .collo-item .cp{
+    color:var(--ink-soft);
+    font-size:0.78rem;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+  }
+  .example-short{
+    font-size:0.9rem;
+    line-height:1.55;
+  }
+  .example-short .py-note{
+    color:var(--ink-soft);
+    font-size:0.72rem;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    display:block;
+    margin-top:2px;
+  }
+  .example-vn-short{
+    font-size:0.76rem;
+    color:var(--ink-soft);
+    font-style:italic;
+    margin-top:3px;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+  }
+  .example{
+    font-size:0.92rem;
+    line-height:1.65;
+  }
+  .example .py-note{
+    color:var(--ink-soft);
+    font-size:0.75rem;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    display:block;
+    margin-top:4px;
+  }
+  .example-vn{
+    font-size:0.8rem;
+    color:var(--ink-soft);
+    font-style:italic;
+    margin-top:5px;
+    font-family:"Helvetica Neue", Arial, sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>教育孩子</h1>
+    <div class="sub">HSK4–5 · Bấm thẻ để lật · <span class="counter" id="counter">60 từ</span></div>
+  </div>
+  <div class="controls">
+    <button id="shuffleBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+      Xáo trộn
+    </button>
+  </div>
+</div>
+
+<div class="deck" id="deck"></div>
+
+<script>
+const CARDS = [
+{simp:"教育",trad:"教育",py:"jiàoyù",seal:"教",meaning:"giáo dục, dạy dỗ",
+ collo:[["教育孩子","jiàoyù háizi","dạy con"],["教育方式","jiàoyù fāngshì","phương pháp giáo dục"]],
+ sHz:"父母應該重視孩子的教育。",sPy:"Fùmǔ yīnggāi zhòngshì háizi de jiàoyù.",sVn:"Cha mẹ nên coi trọng việc giáo dục con cái.",
+ lHz:"現在越來越多的父母<b>意識到</b>,教育孩子不能只靠打罵,而要用<b>耐心</b>和溝通去引導他們。",lPy:"意識到 yìshí dào · 耐心 nàixīn",
+ lVn:"Ngày càng nhiều bậc cha mẹ nhận ra rằng dạy con không thể chỉ dựa vào đòn roi mắng mỏ, mà phải dùng sự kiên nhẫn và giao tiếp để dẫn dắt con."},
+
+{simp:"培养",trad:"培養",py:"péiyǎng",seal:"培",meaning:"bồi dưỡng, rèn luyện",
+ collo:[["培養習慣","péiyǎng xíguàn","rèn thói quen"],["培養獨立性","péiyǎng dúlìxìng","rèn tính độc lập"]],
+ sHz:"閱讀能培養孩子的想像力。",sPy:"Yuèdú néng péiyǎng háizi de xiǎngxiànglì.",sVn:"Đọc sách có thể bồi dưỡng trí tưởng tượng của trẻ.",
+ lHz:"從小培養孩子的<b>閱讀</b>習慣,對他們將來的學習能力會有很大的幫助。",lPy:"閱讀 yuèdú",
+ lVn:"Rèn thói quen đọc sách cho trẻ từ nhỏ sẽ giúp ích rất nhiều cho khả năng học tập của chúng sau này."},
+
+{simp:"培训",trad:"培訓",py:"péixùn",seal:"訓",meaning:"đào tạo, huấn luyện",
+ collo:[["職業培訓","zhíyè péixùn","đào tạo nghề"],["參加培訓","cānjiā péixùn","tham gia đào tạo"]],
+ sHz:"這家公司提供員工培訓。",sPy:"Zhè jiā gōngsī tígōng yuángōng péixùn.",sVn:"Công ty này cung cấp đào tạo cho nhân viên.",
+ lHz:"為了讓老師更了解學生的心理,學校<b>定期</b>舉辦教學培訓課程。",lPy:"定期 dìngqī",
+ lVn:"Để giáo viên hiểu rõ hơn tâm lý học sinh, trường tổ chức định kỳ các khóa đào tạo giảng dạy."},
+
+{simp:"引导",trad:"引導",py:"yǐndǎo",seal:"引",meaning:"dẫn dắt, hướng dẫn",
+ collo:[["引導孩子","yǐndǎo háizi","dẫn dắt trẻ"],["正確引導","zhèngquè yǐndǎo","hướng dẫn đúng đắn"]],
+ sHz:"老師耐心地引導學生思考。",sPy:"Lǎoshī nàixīn de yǐndǎo xuésheng sīkǎo.",sVn:"Thầy cô kiên nhẫn dẫn dắt học sinh suy nghĩ.",
+ lHz:"遇到孩子犯錯的時候,父母應該<b>冷靜</b>地引導他們<b>反省</b>,而不是一味責罵。",lPy:"冷靜 lěngjìng · 反省 fǎnxǐng",
+ lVn:"Khi con phạm lỗi, cha mẹ nên bình tĩnh dẫn dắt con tự kiểm điểm, chứ không phải chỉ mắng mỏ."},
+
+{simp:"教养",trad:"教養",py:"jiàoyǎng",seal:"養",meaning:"giáo dưỡng, cách dạy dỗ",
+ collo:[["有教養","yǒu jiàoyǎng","có giáo dưỡng"],["家庭教養","jiātíng jiàoyǎng","giáo dưỡng gia đình"]],
+ sHz:"這個孩子很有教養。",sPy:"Zhège háizi hěn yǒu jiàoyǎng.",sVn:"Đứa trẻ này rất có giáo dưỡng.",
+ lHz:"一個人的教養,往往能從他對待<b>陌生人</b>的<b>態度</b>看出來。",lPy:"陌生人 mòshēngrén · 態度 tàidù",
+ lVn:"Sự giáo dưỡng của một người thường có thể nhìn ra từ thái độ của họ với người lạ."},
+
+{simp:"管教",trad:"管教",py:"guǎnjiào",seal:"管",meaning:"quản giáo, dạy bảo",
+ collo:[["管教孩子","guǎnjiào háizi","dạy bảo con"],["嚴加管教","yánjiā guǎnjiào","quản giáo nghiêm khắc"]],
+ sHz:"父母不能不管教孩子。",sPy:"Fùmǔ bù néng bù guǎnjiào háizi.",sVn:"Cha mẹ không thể không dạy bảo con.",
+ lHz:"老一輩常說「不打不成器」,但現代的管教<b>觀念</b>更強調溝通而非<b>體罰</b>。",lPy:"觀念 guānniàn · 體罰 tǐfá",
+ lVn:"Người xưa hay nói \"không đánh không nên người\", nhưng quan niệm dạy con hiện đại nhấn mạnh giao tiếp hơn là đòn roi."},
+
+{simp:"溺爱",trad:"溺愛",py:"nì'ài",seal:"溺",meaning:"nuông chiều quá mức",
+ collo:[["溺愛孩子","nì'ài háizi","nuông chiều con"],["過度溺愛","guòdù nì'ài","nuông chiều thái quá"]],
+ sHz:"太溺愛孩子對他沒有好處。",sPy:"Tài nì'ài háizi duì tā méiyǒu hǎochù.",sVn:"Quá nuông chiều con không tốt cho nó.",
+ lHz:"爺爺奶奶常常過度溺愛孫子,什麼要求都<b>答應</b>,結果讓孩子變得很任性。",lPy:"答應 dāying",
+ lVn:"Ông bà thường nuông chiều cháu quá mức, yêu cầu gì cũng đồng ý, kết quả khiến đứa trẻ trở nên rất ương bướng."},
+
+{simp:"严格",trad:"嚴格",py:"yángé",seal:"嚴",meaning:"nghiêm khắc",
+ collo:[["嚴格要求","yángé yāoqiú","yêu cầu nghiêm khắc"],["對孩子很嚴格","duì háizi hěn yángé","nghiêm khắc với con"]],
+ sHz:"這位老師對學生很嚴格。",sPy:"Zhè wèi lǎoshī duì xuésheng hěn yángé.",sVn:"Thầy giáo này rất nghiêm khắc với học sinh.",
+ lHz:"父親從小對他要求嚴格,這也是他長大後做事<b>認真負責</b>的原因之一。",lPy:"認真負責 rènzhēn fùzé",
+ lVn:"Cha nghiêm khắc với anh ấy từ nhỏ, đây cũng là một lý do khiến anh làm việc nghiêm túc có trách nhiệm khi lớn lên."},
+
+{simp:"纵容",trad:"縱容",py:"zòngróng",seal:"縱",meaning:"dung túng",
+ collo:[["縱容孩子","zòngróng háizi","dung túng con"],["一味縱容","yíwèi zòngróng","cứ mãi dung túng"]],
+ sHz:"不能一味縱容孩子的壞習慣。",sPy:"Bù néng yíwèi zòngróng háizi de huài xíguàn.",sVn:"Không thể cứ dung túng thói xấu của con.",
+ lHz:"如果父母一直縱容孩子的<b>無理</b>要求,孩子就會<b>誤以為</b>所有事情都能靠哭鬧解決。",lPy:"無理 wúlǐ · 誤以為 wùyǐwéi",
+ lVn:"Nếu cha mẹ cứ dung túng những đòi hỏi vô lý của con, con sẽ hiểu lầm rằng mọi việc đều có thể giải quyết bằng khóc lóc."},
+
+{simp:"灌输",trad:"灌輸",py:"guànshū",seal:"灌",meaning:"truyền đạt, nhồi nhét (tư tưởng)",
+ collo:[["灌輸觀念","guànshū guānniàn","truyền đạt quan niệm"],["灌輸思想","guànshū sīxiǎng","nhồi nhét tư tưởng"]],
+ sHz:"父母常灌輸孩子正確的價值觀。",sPy:"Fùmǔ cháng guànshū háizi zhèngquè de jiàzhíguān.",sVn:"Cha mẹ thường truyền đạt cho con giá trị quan đúng đắn.",
+ lHz:"學校教育不應該只是灌輸知識,更重要的是培養學生<b>獨立思考</b>的能力。",lPy:"獨立思考 dúlì sīkǎo",
+ lVn:"Giáo dục nhà trường không nên chỉ là nhồi nhét kiến thức, quan trọng hơn là bồi dưỡng khả năng tư duy độc lập của học sinh."},
+
+{simp:"榜样",trad:"榜樣",py:"bǎngyàng",seal:"榜",meaning:"tấm gương",
+ collo:[["樹立榜樣","shùlì bǎngyàng","làm gương"],["做孩子的榜樣","zuò háizi de bǎngyàng","làm gương cho con"]],
+ sHz:"父母是孩子最好的榜樣。",sPy:"Fùmǔ shì háizi zuì hǎo de bǎngyàng.",sVn:"Cha mẹ là tấm gương tốt nhất cho con.",
+ lHz:"如果父母自己都不<b>遵守</b>規矩,又怎麼能要求孩子以他們為榜樣呢?",lPy:"遵守 zūnshǒu",
+ lVn:"Nếu chính cha mẹ không tuân theo quy tắc, thì làm sao có thể yêu cầu con lấy họ làm gương?"},
+
+{simp:"以身作则",trad:"以身作則",py:"yǐshēnzuòzé",seal:"則",meaning:"làm gương bằng hành động",
+ collo:[["父母以身作則","fùmǔ yǐshēnzuòzé","cha mẹ làm gương bằng hành động"]],
+ sHz:"老師應該以身作則。",sPy:"Lǎoshī yīnggāi yǐshēnzuòzé.",sVn:"Thầy cô nên làm gương bằng hành động.",
+ lHz:"想讓孩子養成閱讀的習慣,父母最好的方法就是自己以身作則,常常看書。",lPy:"養成 yǎngchéng",
+ lVn:"Muốn con hình thành thói quen đọc sách, cách tốt nhất là cha mẹ tự làm gương, thường xuyên đọc sách."},
+
+{simp:"因材施教",trad:"因材施教",py:"yīncáishījiào",seal:"因",meaning:"dạy học theo năng lực từng người",
+ collo:[["老師因材施教","lǎoshī yīncáishījiào","thầy cô dạy theo năng lực học sinh"]],
+ sHz:"好老師懂得因材施教。",sPy:"Hǎo lǎoshī dǒngde yīncáishījiào.",sVn:"Thầy cô giỏi biết dạy theo năng lực từng học sinh.",
+ lHz:"每個孩子的學習方式都不一樣,老師應該因材施教,而不是用同一套<b>標準</b>要求所有人。",lPy:"標準 biāozhǔn",
+ lVn:"Mỗi đứa trẻ có cách học khác nhau, thầy cô nên dạy theo năng lực từng người, chứ không dùng một tiêu chuẩn áp cho tất cả."},
+
+{simp:"言传身教",trad:"言傳身教",py:"yánchuánshēnjiào",seal:"言",meaning:"dạy bằng lời nói và hành động",
+ collo:[["父母言傳身教","fùmǔ yánchuánshēnjiào","cha mẹ dạy bằng lời và hành động"]],
+ sHz:"教育孩子需要言傳身教。",sPy:"Jiàoyù háizi xūyào yánchuánshēnjiào.",sVn:"Dạy con cần cả lời nói lẫn hành động làm gương.",
+ lHz:"比起單純的<b>說教</b>,言傳身教更能讓孩子從小養成良好的<b>品格</b>。",lPy:"說教 shuōjiào · 品格 pǐngé",
+ lVn:"So với việc chỉ giảng giải suông, dạy bằng cả lời nói và hành động giúp trẻ hình thành phẩm chất tốt từ nhỏ hơn."},
+
+{simp:"性格",trad:"性格",py:"xìnggé",seal:"性",meaning:"tính cách",
+ collo:[["性格內向","xìnggé nèixiàng","tính cách hướng nội"],["塑造性格","sùzào xìnggé","định hình tính cách"]],
+ sHz:"每個孩子的性格都不一樣。",sPy:"Měi ge háizi de xìnggé dōu bù yíyàng.",sVn:"Tính cách mỗi đứa trẻ đều khác nhau.",
+ lHz:"家庭環境對孩子性格的<b>形成</b>有很深的影響。",lPy:"形成 xíngchéng",
+ lVn:"Môi trường gia đình có ảnh hưởng sâu sắc đến việc hình thành tính cách của trẻ."},
+
+{simp:"个性",trad:"個性",py:"gèxìng",seal:"個",meaning:"cá tính",
+ collo:[["尊重孩子的個性","zūnzhòng háizi de gèxìng","tôn trọng cá tính của trẻ"],["個性強","gèxìng qiáng","cá tính mạnh"]],
+ sHz:"這個孩子個性很強。",sPy:"Zhège háizi gèxìng hěn qiáng.",sVn:"Đứa trẻ này cá tính rất mạnh.",
+ lHz:"每個孩子都有自己的個性,父母應該學會尊重,而不是<b>強迫</b>他們變成同一個樣子。",lPy:"強迫 qiǎngpò",
+ lVn:"Mỗi đứa trẻ đều có cá tính riêng, cha mẹ nên học cách tôn trọng, chứ không ép chúng trở thành giống nhau."},
+
+{simp:"天赋",trad:"天賦",py:"tiānfù",seal:"天",meaning:"thiên phú, năng khiếu",
+ collo:[["發現天賦","fāxiàn tiānfù","phát hiện thiên phú"],["有音樂天賦","yǒu yīnyuè tiānfù","có năng khiếu âm nhạc"]],
+ sHz:"每個孩子都有自己的天賦。",sPy:"Měi ge háizi dōu yǒu zìjǐ de tiānfù.",sVn:"Mỗi đứa trẻ đều có thiên phú riêng.",
+ lHz:"父母應該多<b>留意</b>孩子的興趣,<b>及早</b>發現他們的天賦。",lPy:"留意 liúyì · 及早 jízǎo",
+ lVn:"Cha mẹ nên chú ý đến sở thích của con, sớm phát hiện thiên phú của chúng."},
+
+{simp:"独立",trad:"獨立",py:"dúlì",seal:"獨",meaning:"độc lập",
+ collo:[["培養獨立性","péiyǎng dúlìxìng","rèn tính độc lập"],["獨立思考","dúlì sīkǎo","tư duy độc lập"]],
+ sHz:"父母應該讓孩子學會獨立。",sPy:"Fùmǔ yīnggāi ràng háizi xuéhuì dúlì.",sVn:"Cha mẹ nên để con học cách độc lập.",
+ lHz:"從小讓孩子自己<b>整理</b>房間、<b>規劃</b>時間,能幫助他們培養獨立生活的能力。",lPy:"整理 zhěnglǐ · 規劃 guīhuà",
+ lVn:"Để con tự dọn phòng, sắp xếp thời gian từ nhỏ giúp trẻ rèn khả năng sống độc lập."},
+
+{simp:"依赖",trad:"依賴",py:"yīlài",seal:"依",meaning:"phụ thuộc, ỷ lại",
+ collo:[["依賴父母","yīlài fùmǔ","phụ thuộc bố mẹ"],["過分依賴","guòfèn yīlài","ỷ lại quá mức"]],
+ sHz:"他從小就很依賴父母。",sPy:"Tā cóngxiǎo jiù hěn yīlài fùmǔ.",sVn:"Anh ấy từ nhỏ đã rất ỷ lại bố mẹ.",
+ lHz:"如果<b>凡事</b>都幫孩子做好,他們長大後很容易變得過分依賴別人。",lPy:"凡事 fánshì",
+ lVn:"Nếu việc gì cũng làm sẵn cho con, khi lớn lên trẻ rất dễ trở nên ỷ lại người khác quá mức."},
+
+{simp:"自律",trad:"自律",py:"zìlǜ",seal:"律",meaning:"tự giác, tự kỷ luật",
+ collo:[["培養自律能力","péiyǎng zìlǜ nénglì","rèn khả năng tự giác"],["學會自律","xuéhuì zìlǜ","học cách tự kỷ luật"]],
+ sHz:"自律的孩子更容易成功。",sPy:"Zìlǜ de háizi gèng róngyì chénggōng.",sVn:"Đứa trẻ tự giác dễ thành công hơn.",
+ lHz:"與其一直<b>監督</b>孩子寫作業,不如從小培養他們自律的習慣。",lPy:"監督 jiāndū",
+ lVn:"Thay vì cứ giám sát con làm bài tập, không bằng rèn cho chúng thói quen tự giác từ nhỏ."},
+
+{simp:"自信",trad:"自信",py:"zìxìn",seal:"信",meaning:"tự tin",
+ collo:[["建立自信","jiànlì zìxìn","xây dựng tự tin"],["缺乏自信","quēfá zìxìn","thiếu tự tin"]],
+ sHz:"鼓勵能讓孩子更有自信。",sPy:"Gǔlì néng ràng háizi gèng yǒu zìxìn.",sVn:"Sự khích lệ có thể khiến trẻ tự tin hơn.",
+ lHz:"經常被<b>否定</b>的孩子,長大後往往容易缺乏自信。",lPy:"否定 fǒudìng",
+ lVn:"Đứa trẻ thường xuyên bị phủ nhận, khi lớn lên thường dễ thiếu tự tin."},
+
+{simp:"叛逆",trad:"叛逆",py:"pànnì",seal:"叛",meaning:"nổi loạn (tính cách)",
+ collo:[["叛逆期","pànnìqī","giai đoạn nổi loạn"],["進入叛逆期","jìnrù pànnìqī","bước vào tuổi nổi loạn"]],
+ sHz:"每個孩子都會經歷叛逆期。",sPy:"Měi ge háizi dōu huì jīnglì pànnìqī.",sVn:"Đứa trẻ nào cũng sẽ trải qua giai đoạn nổi loạn.",
+ lHz:"孩子一到叛逆期,就開始跟父母<b>頂嘴</b>,甚至故意做一些讓大人生氣的事。",lPy:"頂嘴 dǐngzuǐ",
+ lVn:"Vừa bước vào tuổi nổi loạn, đứa trẻ bắt đầu cãi lại bố mẹ, thậm chí cố tình làm những việc khiến người lớn tức giận."},
+
+{simp:"任性",trad:"任性",py:"rènxìng",seal:"任",meaning:"ương bướng, tùy tiện",
+ collo:[["孩子很任性","háizi hěn rènxìng","đứa trẻ rất ương bướng"],["變得任性","biàn de rènxìng","trở nên ương bướng"]],
+ sHz:"被寵壞的孩子容易任性。",sPy:"Bèi chǒnghuài de háizi róngyì rènxìng.",sVn:"Trẻ bị nuông chiều hư dễ trở nên ương bướng.",
+ lHz:"因為家裡的每個人都<b>順著</b>他,這孩子變得越來越任性。",lPy:"順著 shùnzhe",
+ lVn:"Vì ai trong nhà cũng chiều theo, đứa trẻ này ngày càng trở nên ương bướng."},
+
+{simp:"懂事",trad:"懂事",py:"dǒngshì",seal:"懂",meaning:"hiểu chuyện, biết điều",
+ collo:[["孩子很懂事","háizi hěn dǒngshì","đứa trẻ rất hiểu chuyện"],["變得懂事","biàn de dǒngshì","trở nên hiểu chuyện"]],
+ sHz:"這孩子從小就很懂事。",sPy:"Zhè háizi cóngxiǎo jiù hěn dǒngshì.",sVn:"Đứa trẻ này từ nhỏ đã rất hiểu chuyện.",
+ lHz:"因為家裡<b>經濟</b>不好,他很小就變得非常懂事,<b>主動</b>幫忙做家事。",lPy:"經濟 jīngjì · 主動 zhǔdòng",
+ lVn:"Vì kinh tế gia đình không tốt, cậu bé rất sớm trở nên hiểu chuyện, chủ động giúp việc nhà."},
+
+{simp:"幼稚",trad:"幼稚",py:"yòuzhì",seal:"幼",meaning:"ấu trĩ, non nớt",
+ collo:[["想法幼稚","xiǎngfǎ yòuzhì","suy nghĩ ấu trĩ"],["行為幼稚","xíngwéi yòuzhì","hành vi non nớt"]],
+ sHz:"這種想法太幼稚了。",sPy:"Zhè zhǒng xiǎngfǎ tài yòuzhì le.",sVn:"Suy nghĩ này quá ấu trĩ.",
+ lHz:"雖然他已經上高中了,但有些行為還是<b>顯得</b>很幼稚。",lPy:"顯得 xiǎnde",
+ lVn:"Dù đã học cấp ba, nhưng một số hành vi của cậu vẫn tỏ ra rất non nớt."},
+
+{simp:"成熟",trad:"成熟",py:"chéngshú",seal:"成",meaning:"trưởng thành, chín chắn",
+ collo:[["心理成熟","xīnlǐ chéngshú","tâm lý trưởng thành"],["變得成熟","biàn de chéngshú","trở nên chín chắn"]],
+ sHz:"經歷讓人變得成熟。",sPy:"Jīnglì ràng rén biàn de chéngshú.",sVn:"Trải nghiệm khiến con người trở nên chín chắn.",
+ lHz:"經歷過父母<b>離婚</b>之後,他變得比<b>同齡人</b>更加成熟。",lPy:"離婚 líhūn · 同齡人 tónglíngrén",
+ lVn:"Sau khi trải qua việc bố mẹ ly hôn, cậu ấy trở nên chín chắn hơn so với bạn cùng tuổi."},
+
+{simp:"好奇心",trad:"好奇心",py:"hàoqíxīn",seal:"奇",meaning:"tính tò mò",
+ collo:[["激發好奇心","jīfā hàoqíxīn","khơi dậy tò mò"],["滿足好奇心","mǎnzú hàoqíxīn","thỏa mãn tò mò"]],
+ sHz:"孩子對世界充滿好奇心。",sPy:"Háizi duì shìjiè chōngmǎn hàoqíxīn.",sVn:"Trẻ tràn đầy tò mò về thế giới.",
+ lHz:"與其直接告訴孩子答案,不如引導他們自己去<b>探索</b>,激發好奇心。",lPy:"探索 tànsuǒ",
+ lVn:"Thay vì trực tiếp nói đáp án cho trẻ, không bằng dẫn dắt chúng tự khám phá, khơi dậy tính tò mò."},
+
+{simp:"想象力",trad:"想像力",py:"xiǎngxiànglì",seal:"想",meaning:"trí tưởng tượng",
+ collo:[["發揮想像力","fāhuī xiǎngxiànglì","phát huy trí tưởng tượng"],["豐富的想像力","fēngfù de xiǎngxiànglì","trí tưởng tượng phong phú"]],
+ sHz:"畫畫能培養孩子的想像力。",sPy:"Huàhuà néng péiyǎng háizi de xiǎngxiànglì.",sVn:"Vẽ tranh có thể bồi dưỡng trí tưởng tượng của trẻ.",
+ lHz:"比起<b>制式</b>的<b>教材</b>,自由的遊戲更能激發孩子的想像力。",lPy:"制式 zhìshì · 教材 jiàocái",
+ lVn:"So với giáo trình khuôn mẫu, trò chơi tự do khơi dậy trí tưởng tượng của trẻ tốt hơn."},
+
+{simp:"创造力",trad:"創造力",py:"chuàngzàolì",seal:"創",meaning:"khả năng sáng tạo",
+ collo:[["培養創造力","péiyǎng chuàngzàolì","bồi dưỡng khả năng sáng tạo"],["發揮創造力","fāhuī chuàngzàolì","phát huy sáng tạo"]],
+ sHz:"藝術教育能提升創造力。",sPy:"Yìshù jiàoyù néng tíshēng chuàngzàolì.",sVn:"Giáo dục nghệ thuật có thể nâng cao khả năng sáng tạo.",
+ lHz:"過於<b>死板</b>的教育方式,反而會<b>限制</b>孩子的創造力。",lPy:"死板 sǐbǎn · 限制 xiànzhì",
+ lVn:"Cách giáo dục quá cứng nhắc, ngược lại sẽ hạn chế khả năng sáng tạo của trẻ."},
+
+{simp:"家庭教育",trad:"家庭教育",py:"jiātíng jiàoyù",seal:"家",meaning:"giáo dục gia đình",
+ collo:[["重視家庭教育","zhòngshì jiātíng jiàoyù","coi trọng giáo dục gia đình"]],
+ sHz:"家庭教育很重要。",sPy:"Jiātíng jiàoyù hěn zhòngyào.",sVn:"Giáo dục gia đình rất quan trọng.",
+ lHz:"學校教育<b>固然</b>重要,但家庭教育才是孩子<b>人格</b>養成的基礎。",lPy:"固然 gùrán · 人格 réngé",
+ lVn:"Giáo dục nhà trường tất nhiên quan trọng, nhưng giáo dục gia đình mới là nền tảng hình thành nhân cách của trẻ."},
+
+{simp:"沟通",trad:"溝通",py:"gōutōng",seal:"溝",meaning:"giao tiếp, trao đổi",
+ collo:[["有效溝通","yǒuxiào gōutōng","giao tiếp hiệu quả"],["跟孩子溝通","gēn háizi gōutōng","giao tiếp với con"]],
+ sHz:"父母要多跟孩子溝通。",sPy:"Fùmǔ yào duō gēn háizi gōutōng.",sVn:"Cha mẹ nên giao tiếp nhiều với con.",
+ lHz:"很多家庭問題其實都<b>源自於</b>缺乏有效的溝通。",lPy:"源自於 yuányúzhū",
+ lVn:"Rất nhiều vấn đề gia đình thực ra đều bắt nguồn từ việc thiếu giao tiếp hiệu quả."},
+
+{simp:"陪伴",trad:"陪伴",py:"péibàn",seal:"陪",meaning:"đồng hành, ở bên cạnh",
+ collo:[["陪伴孩子成長","péibàn háizi chéngzhǎng","đồng hành cùng con lớn lên"],["高質量的陪伴","gāo zhìliàng de péibàn","thời gian bên con chất lượng"]],
+ sHz:"父母的陪伴很重要。",sPy:"Fùmǔ de péibàn hěn zhòngyào.",sVn:"Sự đồng hành của cha mẹ rất quan trọng.",
+ lHz:"比起<b>物質</b>上的<b>滿足</b>,孩子更需要的其實是父母高質量的陪伴。",lPy:"物質 wùzhí · 滿足 mǎnzú",
+ lVn:"So với sự thỏa mãn về vật chất, thứ trẻ thực sự cần hơn chính là thời gian chất lượng bên cha mẹ."},
+
+{simp:"隔代教育",trad:"隔代教育",py:"gédài jiàoyù",seal:"隔",meaning:"giáo dục cách thế hệ (ông bà nuôi cháu)",
+ collo:[["隔代教育的問題","gédài jiàoyù de wèntí","vấn đề của giáo dục cách thế hệ"]],
+ sHz:"隔代教育有利也有弊。",sPy:"Gédài jiàoyù yǒulì yě yǒubì.",sVn:"Giáo dục cách thế hệ có lợi cũng có hại.",
+ lHz:"由於父母工作<b>忙碌</b>,很多孩子從小是靠隔代教育長大的。",lPy:"忙碌 mánglù",
+ lVn:"Vì bố mẹ bận rộn công việc, rất nhiều trẻ từ nhỏ lớn lên nhờ ông bà nuôi dạy."},
+
+{simp:"单亲家庭",trad:"單親家庭",py:"dānqīn jiātíng",seal:"單",meaning:"gia đình đơn thân",
+ collo:[["來自單親家庭","láizì dānqīn jiātíng","xuất thân từ gia đình đơn thân"]],
+ sHz:"他成長於單親家庭。",sPy:"Tā chéngzhǎng yú dānqīn jiātíng.",sVn:"Anh ấy lớn lên trong gia đình đơn thân.",
+ lHz:"單親家庭的孩子不一定比較缺乏<b>安全感</b>,<b>關鍵</b>還是在於父母怎麼陪伴他們。",lPy:"安全感 ānquángǎn · 關鍵 guānjiàn",
+ lVn:"Trẻ trong gia đình đơn thân không hẳn thiếu cảm giác an toàn hơn, điều then chốt vẫn là cách cha mẹ đồng hành cùng chúng."},
+
+{simp:"代沟",trad:"代溝",py:"dàigōu",seal:"代",meaning:"khoảng cách thế hệ",
+ collo:[["產生代溝","chǎnshēng dàigōu","nảy sinh khoảng cách thế hệ"],["存在代溝","cúnzài dàigōu","tồn tại khoảng cách thế hệ"]],
+ sHz:"父母和孩子之間常有代溝。",sPy:"Fùmǔ hé háizi zhījiān cháng yǒu dàigōu.",sVn:"Giữa cha mẹ và con cái thường có khoảng cách thế hệ.",
+ lHz:"因為成長<b>背景</b>不同,父母跟孩子之間<b>難免</b>會產生代溝。",lPy:"背景 bèijǐng · 難免 nánmiǎn",
+ lVn:"Vì bối cảnh trưởng thành khác nhau, giữa cha mẹ và con cái khó tránh khỏi nảy sinh khoảng cách thế hệ."},
+
+{simp:"尊重",trad:"尊重",py:"zūnzhòng",seal:"尊",meaning:"tôn trọng",
+ collo:[["尊重孩子的意見","zūnzhòng háizi de yìjiàn","tôn trọng ý kiến của con"],["互相尊重","hùxiāng zūnzhòng","tôn trọng lẫn nhau"]],
+ sHz:"父母要尊重孩子的想法。",sPy:"Fùmǔ yào zūnzhòng háizi de xiǎngfǎ.",sVn:"Cha mẹ nên tôn trọng suy nghĩ của con.",
+ lHz:"真正的教育,是建立在尊重孩子<b>人格</b>的<b>基礎</b>上的。",lPy:"人格 réngé · 基礎 jīchǔ",
+ lVn:"Giáo dục thực sự được xây dựng trên nền tảng tôn trọng nhân cách của trẻ."},
+
+{simp:"信任",trad:"信任",py:"xìnrèn",seal:"信",meaning:"tin tưởng",
+ collo:[["建立信任","jiànlì xìnrèn","xây dựng lòng tin"],["互相信任","hùxiāng xìnrèn","tin tưởng lẫn nhau"]],
+ sHz:"信任是親子關係的基礎。",sPy:"Xìnrèn shì qīnzǐ guānxì de jīchǔ.",sVn:"Tin tưởng là nền tảng của quan hệ cha mẹ - con cái.",
+ lHz:"一旦父母對孩子失去信任,親子關係就很難再<b>恢復</b>到原本的樣子。",lPy:"恢復 huīfù",
+ lVn:"Một khi cha mẹ mất niềm tin vào con, quan hệ cha mẹ-con rất khó khôi phục lại như ban đầu."},
+
+{simp:"责任感",trad:"責任感",py:"zérèngǎn",seal:"責",meaning:"tinh thần trách nhiệm",
+ collo:[["培養責任感","péiyǎng zérèngǎn","rèn tinh thần trách nhiệm"],["缺乏責任感","quēfá zérèngǎn","thiếu tinh thần trách nhiệm"]],
+ sHz:"做家事能培養責任感。",sPy:"Zuò jiāshì néng péiyǎng zérèngǎn.",sVn:"Làm việc nhà có thể rèn tinh thần trách nhiệm.",
+ lHz:"讓孩子從小<b>承擔</b>一些家庭責任,有助於培養他們的責任感。",lPy:"承擔 chéngdān",
+ lVn:"Để trẻ đảm nhận một số trách nhiệm gia đình từ nhỏ giúp rèn tinh thần trách nhiệm của chúng."},
+
+{simp:"期望",trad:"期望",py:"qīwàng",seal:"期",meaning:"kỳ vọng",
+ collo:[["父母的期望","fùmǔ de qīwàng","kỳ vọng của cha mẹ"],["達到期望","dádào qīwàng","đạt được kỳ vọng"]],
+ sHz:"孩子承受著父母的期望。",sPy:"Háizi chéngshòuzhe fùmǔ de qīwàng.",sVn:"Đứa trẻ đang gánh chịu kỳ vọng của cha mẹ.",
+ lHz:"過高的期望反而會給孩子帶來<b>沉重</b>的心理壓力。",lPy:"沉重 chénzhòng",
+ lVn:"Kỳ vọng quá cao ngược lại sẽ mang đến áp lực tâm lý nặng nề cho trẻ."},
+
+{simp:"压力",trad:"壓力",py:"yālì",seal:"壓",meaning:"áp lực",
+ collo:[["施加壓力","shījiā yālì","gây áp lực"],["承受壓力","chéngshòu yālì","chịu áp lực"]],
+ sHz:"現在的孩子壓力很大。",sPy:"Xiànzài de háizi yālì hěn dà.",sVn:"Trẻ em bây giờ áp lực rất lớn.",
+ lHz:"家長不應該把自己的<b>焦慮轉化</b>成對孩子的壓力。",lPy:"焦慮 jiāolǜ · 轉化 zhuǎnhuà",
+ lVn:"Phụ huynh không nên biến sự lo âu của mình thành áp lực đè lên con cái."},
+
+{simp:"惩罚",trad:"懲罰",py:"chéngfá",seal:"懲",meaning:"trừng phạt",
+ collo:[["懲罰孩子","chéngfá háizi","phạt con"],["適當的懲罰","shìdàng de chéngfá","hình phạt thích hợp"]],
+ sHz:"適當的懲罰是必要的。",sPy:"Shìdàng de chéngfá shì bìyào de.",sVn:"Hình phạt thích hợp là cần thiết.",
+ lHz:"懲罰的目的應該是讓孩子明白後果,而不是單純<b>發洩</b>父母的<b>情緒</b>。",lPy:"發洩 fāxiè · 情緒 qíngxù",
+ lVn:"Mục đích của trừng phạt nên là để trẻ hiểu hậu quả, chứ không phải chỉ để cha mẹ trút giận."},
+
+{simp:"奖励",trad:"獎勵",py:"jiǎnglì",seal:"獎",meaning:"khen thưởng",
+ collo:[["獎勵孩子","jiǎnglì háizi","thưởng cho con"],["物質獎勵","wùzhí jiǎnglì","phần thưởng vật chất"]],
+ sHz:"適當的獎勵能激勵孩子。",sPy:"Shìdàng de jiǎnglì néng jīlì háizi.",sVn:"Phần thưởng thích hợp có thể khích lệ trẻ.",
+ lHz:"如果過度依賴物質獎勵,孩子可能會失去<b>內在</b>的學習<b>動力</b>。",lPy:"內在 nèizài · 動力 dònglì",
+ lVn:"Nếu quá phụ thuộc vào phần thưởng vật chất, trẻ có thể mất đi động lực học tập nội tại."},
+
+{simp:"表扬",trad:"表揚",py:"biǎoyáng",seal:"表",meaning:"biểu dương, khen ngợi",
+ collo:[["表揚孩子","biǎoyáng háizi","khen con"],["及時表揚","jíshí biǎoyáng","khen kịp thời"]],
+ sHz:"老師表揚了他的進步。",sPy:"Lǎoshī biǎoyángle tā de jìnbù.",sVn:"Thầy giáo đã khen ngợi sự tiến bộ của cậu ấy.",
+ lHz:"比起結果,父母更應該表揚孩子在<b>過程</b>中<b>付出</b>的努力。",lPy:"過程 guòchéng · 付出 fùchū",
+ lVn:"So với kết quả, cha mẹ nên khen ngợi nỗ lực mà con bỏ ra trong quá trình hơn."},
+
+{simp:"批评",trad:"批評",py:"pīpíng",seal:"批",meaning:"phê bình",
+ collo:[["批評教育","pīpíng jiàoyù","phê bình giáo dục"],["嚴厲批評","yánlì pīpíng","phê bình nghiêm khắc"]],
+ sHz:"過度批評會傷害孩子的自信。",sPy:"Guòdù pīpíng huì shānghài háizi de zìxìn.",sVn:"Phê bình quá mức sẽ tổn thương sự tự tin của trẻ.",
+ lHz:"與其一味批評,不如<b>具體</b>指出孩子哪裡做得不好,並告訴他該怎麼<b>改進</b>。",lPy:"具體 jùtǐ · 改進 gǎijìn",
+ lVn:"Thay vì cứ phê bình, không bằng chỉ ra cụ thể chỗ nào con làm chưa tốt, và nói cho con biết nên cải thiện ra sao."},
+
+{simp:"鼓励",trad:"鼓勵",py:"gǔlì",seal:"鼓",meaning:"khích lệ",
+ collo:[["鼓勵孩子","gǔlì háizi","khích lệ con"],["給予鼓勵","jǐyǔ gǔlì","đưa ra sự khích lệ"]],
+ sHz:"父母的鼓勵很重要。",sPy:"Fùmǔ de gǔlì hěn zhòngyào.",sVn:"Sự khích lệ của cha mẹ rất quan trọng.",
+ lHz:"每次孩子<b>嘗試</b>新事物的時候,父母都應該給予鼓勵,而不是急著<b>糾正</b>錯誤。",lPy:"嘗試 chángshì · 糾正 jiūzhèng",
+ lVn:"Mỗi lần con thử điều mới, cha mẹ nên khích lệ, chứ không phải vội vàng sửa lỗi."},
+
+{simp:"体罚",trad:"體罰",py:"tǐfá",seal:"體",meaning:"trừng phạt thân thể (đánh đòn)",
+ collo:[["體罰孩子","tǐfá háizi","đánh đòn con"],["禁止體罰","jìnzhǐ tǐfá","cấm trừng phạt thân thể"]],
+ sHz:"很多國家已經禁止體罰。",sPy:"Hěn duō guójiā yǐjīng jìnzhǐ tǐfá.",sVn:"Nhiều nước đã cấm trừng phạt thân thể.",
+ lHz:"研究<b>顯示</b>,體罰不僅無法真正改變孩子的行為,反而可能<b>造成</b>心理傷害。",lPy:"顯示 xiǎnshì · 造成 zàochéng",
+ lVn:"Nghiên cứu cho thấy trừng phạt thân thể không những không thể thực sự thay đổi hành vi của trẻ, mà còn có thể gây tổn thương tâm lý."},
+
+{simp:"规矩",trad:"規矩",py:"guīju",seal:"規",meaning:"quy tắc, phép tắc",
+ collo:[["立規矩","lì guīju","đặt quy tắc"],["守規矩","shǒu guīju","tuân theo quy tắc"]],
+ sHz:"家裡要有一些規矩。",sPy:"Jiālǐ yào yǒu yìxiē guīju.",sVn:"Trong nhà nên có một số quy tắc.",
+ lHz:"從小為孩子立下<b>清楚</b>的規矩,能幫助他們建立<b>是非觀念</b>。",lPy:"清楚 qīngchu · 是非觀念 shìfēi guānniàn",
+ lVn:"Đặt ra quy tắc rõ ràng cho trẻ từ nhỏ giúp chúng xây dựng quan niệm đúng sai."},
+
+{simp:"犯错",trad:"犯錯",py:"fàncuò",seal:"犯",meaning:"phạm lỗi",
+ collo:[["犯錯的孩子","fàncuò de háizi","đứa trẻ phạm lỗi"],["允許犯錯","yǔnxǔ fàncuò","cho phép phạm lỗi"]],
+ sHz:"每個人都會犯錯。",sPy:"Měi ge rén dōu huì fàncuò.",sVn:"Ai cũng sẽ phạm lỗi.",
+ lHz:"允許孩子在安全的<b>範圍</b>內犯錯,是他們學習成長的重要方式。",lPy:"範圍 fànwéi",
+ lVn:"Cho phép trẻ phạm lỗi trong phạm vi an toàn là cách quan trọng để chúng học hỏi và trưởng thành."},
+
+{simp:"反省",trad:"反省",py:"fǎnxǐng",seal:"省",meaning:"tự kiểm điểm, phản tỉnh",
+ collo:[["自我反省","zìwǒ fǎnxǐng","tự phản tỉnh bản thân"],["讓孩子反省","ràng háizi fǎnxǐng","để trẻ tự kiểm điểm"]],
+ sHz:"犯錯後要學會反省。",sPy:"Fàncuò hòu yào xuéhuì fǎnxǐng.",sVn:"Sau khi phạm lỗi phải học cách tự kiểm điểm.",
+ lHz:"比起<b>罰站</b>,讓孩子寫下自己錯在哪裡,更能引導他們真正反省。",lPy:"罰站 fázhàn",
+ lVn:"So với việc bắt đứng phạt, để trẻ viết ra mình sai ở đâu giúp dẫn dắt chúng thực sự tự kiểm điểm tốt hơn."},
+
+{simp:"后果",trad:"後果",py:"hòuguǒ",seal:"後",meaning:"hậu quả",
+ collo:[["承擔後果","chéngdān hòuguǒ","tự chịu hậu quả"],["意識到後果","yìshí dào hòuguǒ","nhận thức được hậu quả"]],
+ sHz:"每個行為都有後果。",sPy:"Měi ge xíngwéi dōu yǒu hòuguǒ.",sVn:"Mỗi hành vi đều có hậu quả.",
+ lHz:"讓孩子<b>親自</b>承擔行為的後果,比一直說教更有<b>效果</b>。",lPy:"親自 qīnzì · 效果 xiàoguǒ",
+ lVn:"Để trẻ tự mình gánh chịu hậu quả của hành vi hiệu quả hơn là cứ giảng giải suông."},
+
+{simp:"学习能力",trad:"學習能力",py:"xuéxí nénglì",seal:"學",meaning:"khả năng học tập",
+ collo:[["提高學習能力","tígāo xuéxí nénglì","nâng cao khả năng học tập"]],
+ sHz:"閱讀能提升學習能力。",sPy:"Yuèdú néng tíshēng xuéxí nénglì.",sVn:"Đọc sách có thể nâng cao khả năng học tập.",
+ lHz:"良好的學習能力並不是<b>天生</b>的,而是可以<b>透過</b>方法慢慢培養出來的。",lPy:"天生 tiānshēng · 透過 tòuguò",
+ lVn:"Khả năng học tập tốt không phải bẩm sinh, mà có thể dần dần được rèn luyện thông qua phương pháp."},
+
+{simp:"补习班",trad:"補習班",py:"bǔxíbān",seal:"補",meaning:"lớp học thêm",
+ collo:[["報補習班","bào bǔxíbān","đăng ký lớp học thêm"],["上補習班","shàng bǔxíbān","đi học thêm"]],
+ sHz:"很多孩子放學後要上補習班。",sPy:"Hěn duō háizi fàngxué hòu yào shàng bǔxíbān.",sVn:"Nhiều trẻ sau giờ học phải đi học thêm.",
+ lHz:"為了不讓孩子輸在起跑點,不少家長從小學就開始幫孩子報名各種補習班。",lPy:"輸 shū",
+ lVn:"Để con không thua ngay từ vạch xuất phát, không ít phụ huynh từ tiểu học đã đăng ký cho con đủ loại lớp học thêm."},
+
+{simp:"兴趣班",trad:"興趣班",py:"xìngqùbān",seal:"興",meaning:"lớp năng khiếu/sở thích",
+ collo:[["報興趣班","bào xìngqùbān","đăng ký lớp năng khiếu"],["選興趣班","xuǎn xìngqùbān","chọn lớp năng khiếu"]],
+ sHz:"孩子可以自己選興趣班。",sPy:"Háizi kěyǐ zìjǐ xuǎn xìngqùbān.",sVn:"Trẻ có thể tự chọn lớp năng khiếu.",
+ lHz:"選擇興趣班的時候,應該多聽聽孩子自己的<b>意見</b>,而不是完全由父母決定。",lPy:"意見 yìjiàn",
+ lVn:"Khi chọn lớp năng khiếu, nên lắng nghe ý kiến của chính đứa trẻ, chứ không hoàn toàn do cha mẹ quyết định."},
+
+{simp:"课外活动",trad:"課外活動",py:"kèwài huódòng",seal:"課",meaning:"hoạt động ngoại khóa",
+ collo:[["參加課外活動","cānjiā kèwài huódòng","tham gia hoạt động ngoại khóa"]],
+ sHz:"課外活動能豐富孩子的生活。",sPy:"Kèwài huódòng néng fēngfù háizi de shēnghuó.",sVn:"Hoạt động ngoại khóa có thể làm phong phú cuộc sống của trẻ.",
+ lHz:"適當參加課外活動,不僅能<b>放鬆</b>心情,也能培養<b>團隊合作</b>的能力。",lPy:"放鬆 fàngsōng · 團隊合作 tuánduì hézuò",
+ lVn:"Tham gia hoạt động ngoại khóa vừa phải không chỉ giúp thư giãn tinh thần, mà còn rèn khả năng làm việc nhóm."},
+
+{simp:"竞争力",trad:"競爭力",py:"jìngzhēnglì",seal:"競",meaning:"năng lực cạnh tranh",
+ collo:[["提高競爭力","tígāo jìngzhēnglì","nâng cao năng lực cạnh tranh"]],
+ sHz:"學外語能增加競爭力。",sPy:"Xué wàiyǔ néng zēngjiā jìngzhēnglì.",sVn:"Học ngoại ngữ có thể tăng năng lực cạnh tranh.",
+ lHz:"家長希望透過各種<b>才藝</b>訓練,提升孩子未來在社會上的競爭力。",lPy:"才藝 cáiyì",
+ lVn:"Phụ huynh hy vọng thông qua các loại huấn luyện tài năng, nâng cao năng lực cạnh tranh trong xã hội tương lai của con."},
+
+{simp:"起跑点",trad:"起跑點",py:"qǐpǎodiǎn",seal:"起",meaning:"vạch xuất phát",
+ collo:[["贏在起跑點","yíng zài qǐpǎodiǎn","thắng ngay từ vạch xuất phát"]],
+ sHz:"大家都怕孩子輸在起跑點。",sPy:"Dàjiā dōu pà háizi shū zài qǐpǎodiǎn.",sVn:"Ai cũng sợ con thua ngay từ vạch xuất phát.",
+ lHz:"「不要輸在起跑點」這句話,給不少父母帶來了<b>額外</b>的焦慮。",lPy:"額外 éwài",
+ lVn:"Câu nói \"đừng để thua ngay từ vạch xuất phát\" đã mang đến sự lo âu thừa cho không ít phụ huynh."},
+
+{simp:"望子成龙",trad:"望子成龍",py:"wàngzǐchénglóng",seal:"望",meaning:"mong con thành rồng (kỳ vọng con thành đạt)",
+ collo:[["望子成龍的心態","wàngzǐchénglóng de xīntài","tâm lý mong con thành đạt"]],
+ sHz:"每個父母都望子成龍。",sPy:"Měi ge fùmǔ dōu wàngzǐchénglóng.",sVn:"Cha mẹ nào cũng mong con thành đạt.",
+ lHz:"望子成龍的心情可以理解,但過度的期待反而會讓孩子<b>喘不過氣</b>。",lPy:"喘不過氣 chuǎnbúguòqì",
+ lVn:"Tâm lý mong con thành đạt là điều có thể hiểu, nhưng kỳ vọng quá mức ngược lại khiến trẻ ngộp thở."},
+
+{simp:"全面发展",trad:"全面發展",py:"quánmiàn fāzhǎn",seal:"全",meaning:"phát triển toàn diện",
+ collo:[["注重全面發展","zhùzhòng quánmiàn fāzhǎn","chú trọng phát triển toàn diện"]],
+ sHz:"教育應該注重全面發展。",sPy:"Jiàoyù yīnggāi zhùzhòng quánmiàn fāzhǎn.",sVn:"Giáo dục nên chú trọng phát triển toàn diện.",
+ lHz:"除了<b>學業成績</b>,學校也開始重視學生品格與<b>體能</b>的全面發展。",lPy:"學業成績 xuéyè chéngjī · 體能 tǐnéng",
+ lVn:"Ngoài thành tích học tập, nhà trường cũng bắt đầu coi trọng sự phát triển toàn diện về phẩm chất và thể chất của học sinh."},
+
+{simp:"素质教育",trad:"素質教育",py:"sùzhì jiàoyù",seal:"素",meaning:"giáo dục tố chất (không chỉ điểm số)",
+ collo:[["推動素質教育","tuīdòng sùzhì jiàoyù","thúc đẩy giáo dục tố chất"]],
+ sHz:"近年來大家越來越重視素質教育。",sPy:"Jìnnián lái dàjiā yuè lái yuè zhòngshì sùzhì jiàoyù.",sVn:"Những năm gần đây mọi người ngày càng coi trọng giáo dục tố chất.",
+ lHz:"素質教育強調的是孩子的<b>品格</b>、<b>思維</b>與創造力,而不只是考試分數。",lPy:"品格 pǐngé · 思維 sīwéi",
+ lVn:"Giáo dục tố chất nhấn mạnh phẩm chất, tư duy và sáng tạo của trẻ, chứ không chỉ là điểm số thi cử."},
+
+{simp:"应试教育",trad:"應試教育",py:"yìngshì jiàoyù",seal:"試",meaning:"giáo dục theo kiểu thi cử",
+ collo:[["應試教育的壓力","yìngshì jiàoyù de yālì","áp lực của giáo dục thi cử"]],
+ sHz:"應試教育讓學生壓力很大。",sPy:"Yìngshì jiàoyù ràng xuésheng yālì hěn dà.",sVn:"Giáo dục thi cử khiến học sinh áp lực rất lớn.",
+ lHz:"很多人批評應試教育過於重視分數,而<b>忽略</b>了學生真正的興趣與能力。",lPy:"忽略 hūlüè",
+ lVn:"Nhiều người phê bình giáo dục thi cử quá coi trọng điểm số, mà bỏ qua sở thích và năng lực thực sự của học sinh."}
+];
+
+
+let order = CARDS.map((_, i) => i);
+
+function renderDeck(){
+  const deck = document.getElementById('deck');
+  deck.innerHTML = '';
+  order.forEach((cardIdx, pos) => {
+    const c = CARDS[cardIdx];
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+    slot.style.animationDelay = (pos * 0.02) + 's';
+    slot.onclick = () => slot.classList.toggle('flipped');
+
+    const colloHtml = c.collo.map(([hz, py, vn]) =>
+      `<div class="collo-item">${hz} <span class="cp">${py}</span> — ${vn}</div>`
+    ).join('');
+
+    slot.innerHTML = `
+      <div class="card">
+        <div class="face front">
+          <div class="idx">${String(cardIdx+1).padStart(2,'0')}</div>
+          <div class="seal">${c.seal}</div>
+          <div class="hanzi">${c.simp}<span class="trad">${c.trad}</span></div>
+          <div class="pinyin">${c.py}</div>
+          <div class="tap-hint">TAP TO FLIP</div>
+        </div>
+        <div class="face back">
+          <div class="word-tag">${c.simp} / ${c.trad} · ${c.py}</div>
+          <div class="section-label">Nghĩa</div>
+          <div class="meaning">${c.meaning}</div>
+
+          <div class="section-label">Collocation</div>
+          ${colloHtml}
+
+          <div class="section-label">Ví dụ ngắn</div>
+          <div class="example-short">
+            ${c.sHz}
+            <span class="py-note">${c.sPy}</span>
+          </div>
+          <div class="example-vn-short">${c.sVn}</div>
+
+          <div class="section-label">Ví dụ dài</div>
+          <div class="example">
+            ${c.lHz}
+            <span class="py-note">${c.lPy}</span>
+          </div>
+          <div class="example-vn">${c.lVn}</div>
+        </div>
+      </div>
+    `;
+    deck.appendChild(slot);
+  });
+  document.getElementById('counter').textContent = CARDS.length + ' từ';
+}
+
+document.getElementById('shuffleBtn').addEventListener('click', () => {
+  for(let i = order.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i+1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  renderDeck();
+});
+
+renderDeck();
+</script>
+
+</body>
+</html>
